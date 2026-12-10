@@ -23,15 +23,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1789594638,
-        "narHash": "sha256-/c+ZhXCAyalEZoVld0qnA86hnLS9UqE3FJFAMKW2DZ4=",
+        "lastModified": 1796927063,
+        "narHash": "sha256-/dusWEZwlfzaFlHC/RU6AdagBhqNUMxK4/AeuZvwWrc=",
         "owner": "obsidiansystems",
         "repo": "cargo-dyndrv",
-        "rev": "d5245b85f82627fcaf041e2c57c8aeb7d57d20fe",
+        "rev": "f35b7a0da900aa9a9053ab3ee35c039f5be32b35",
         "type": "github"
       },
       "original": {
         "owner": "obsidiansystems",
+        "ref": "cargo-parity",
         "repo": "cargo-dyndrv",
         "type": "github"
       }

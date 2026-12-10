@@ -11,7 +11,7 @@
     # Builds nix-ninja itself with one dynamic derivation per crate (the
     # `*-dyndrv` packages), as nix-ninja does per Ninja edge.
     cargo-dyndrv = {
-      url = "github:obsidiansystems/cargo-dyndrv";
+      url = "github:obsidiansystems/cargo-dyndrv/cargo-parity";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     fenix = {
