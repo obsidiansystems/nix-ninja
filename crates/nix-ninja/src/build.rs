@@ -1,6 +1,7 @@
-use crate::task;
+use crate::{install, task};
 use anyhow::bail;
 use anyhow::{anyhow, Result};
+use harmonia_store_derivation::derived_path::SingleDerivedPath;
 use harmonia_store_path::StoreDir;
 use n2::densemap::DenseMap;
 use n2::graph::{Build, BuildId, FileId, Graph};
@@ -26,12 +27,21 @@ pub fn build(
     let mut loader = load_file(build_filename)?;
 
     let tools = task::Tools::new(&config.store_dir)?;
+    let system = "x86_64-linux".to_string();
+    let store_dir = config.store_dir.clone();
+    // Meson's own `install` target is a phony running `meson install`, which
+    // can't be a derivation; ours takes its place.
+    let install_plan = if targets.first().map(String::as_str) == Some(install::TARGET) {
+        Some(install::Plan::read(&config.build_dir)?)
+    } else {
+        None
+    };
 
     let mut runner = task::Runner::new(
-        tools,
+        tools.clone(),
         rpc_client.clone(),
         task::RunnerConfig {
-            system: "x86_64-linux".to_string(),
+            system: system.clone(),
             build_dir: config.build_dir,
             store_dir: config.store_dir,
             is_output_derivation: config.is_output_derivation,
@@ -40,6 +50,40 @@ pub fn build(
     runner.read_build_dir(&mut loader.graph.files)?;
 
     let mut scheduler = Scheduler::new(&mut loader.graph, &mut runner);
+
+    if let Some(plan) = install_plan {
+        let mut wanted = Vec::new();
+        for (name, dest) in &plan.targets {
+            let fid = scheduler
+                .lookup(name)
+                .ok_or_else(|| anyhow!("unknown install target: {}", name))?;
+            scheduler.want_file(fid)?;
+            wanted.push((fid, dest));
+        }
+        scheduler.run()?;
+
+        let mut inputs = plan.upload_files(rpc_client)?;
+        for (fid, dest) in wanted {
+            let built = runner
+                .derived_files
+                .get(&fid)
+                .ok_or_else(|| anyhow!("Missing derived file {:?} for install target", fid))?;
+            inputs.push(DerivedFile {
+                build_path: dest.clone(),
+                ..built.clone()
+            });
+        }
+        let drv = install::derivation(&tools, &store_dir, &system, &inputs)?;
+        let drv_path = rpc_client.add_drv_to_store(&store_dir, &drv)?;
+        return Ok(DerivedFile {
+            derived_path: SingleDerivedPath::Built {
+                drv_path: Arc::new(SingleDerivedPath::Opaque(drv_path)),
+                output: install::TARGET.parse()?,
+            },
+            build_path: install::TARGET.into(),
+            rel_path: None,
+        });
+    }
 
     // TODO: Support multiple targets, probably treat it like a dynamically
     // generated phony target.

@@ -156,6 +156,14 @@
         target = "main";
       };
 
+      # The same project, installed: the virtual `install` target gives the
+      # tree `meson install` would produce under the prefix.
+      example-install = self.mkMesonPackage {
+        name = "example-install";
+        src = ./examples/shared-lib;
+        target = "install";
+      };
+
       example-run-script = self.mkMesonPackage {
         name = "example-run-script";
         src = ./examples/run-script;

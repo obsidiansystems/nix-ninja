@@ -204,6 +204,55 @@ In my research, it seems like CMake does generate with absolute paths, so
 perhaps we could add an option to `meson` upstream to generate rules with
 absolute paths to binaries.
 
+### The `install` target
+
+Meson's `install` target is a phony running `meson install`, which copies
+whatever the build produced into the prefix. That can't be one of the
+per-edge derivations, so `nix-ninja install` takes its place with a virtual
+target of its own (`crates/nix-ninja/src/install.rs`):
+
+1. It reads meson's install plan, `meson-info/intro-install_plan.json`, which
+   lists each installed file with its destination (`{bindir}/nix`,
+   `{includedir}/nix/util.hh`, ...), and resolves the destinations against
+   `meson-info/intro-buildoptions.json`.
+2. It wants every built target in the plan, as for any other target.
+3. It uploads the other files in the plan (headers, data, configure-time
+   files such as `.pc` files) as they are.
+4. It writes one more derivation, run by `nix-ninja-task`, with each of those
+   inputs symlinked at its destination, which copies the tree, dereferenced,
+   to its output. That output is named `install`, so
+   `mkMesonPackage { target = "install"; }` gives the installed tree through
+   `.target` like any other target.
+
+This was written quickly, to install Nix's components for a demo, and cuts
+corners. Known tech debt:
+
+- **Not all of `meson install`.** Install scripts (`meson.add_install_script`),
+  `install_symlink`, `install_emptydir`, and the `exclude_files` /
+  `exclude_dirs` of `install_subdirs` are ignored. So are the shared library
+  aliases (`libfoo.so` → `libfoo.so.1`) that `meson install` creates, which
+  breaks linking against an installed versioned library with `-lfoo`.
+- **No install-time fixups.** `meson install` rewrites RPATHs to
+  `install_rpath`; here, installed binaries and libraries keep the RPATHs
+  `nix-ninja-task` patched in at build time, which point at the per-edge
+  outputs. They work, but the installed tree isn't self-contained, and its
+  closure includes every per-edge output it links against.
+- **One output.** Everything lands in the single `install` output; nothing
+  splits off `dev`, `man`, etc. as stdenv's multiple outputs would, and there
+  is no stdenv fixup phase (`nix-support/propagated-build-inputs`, setup
+  hooks). Packages built on top of an installed tree, like Nix's
+  per-component libraries, therefore can't consume it as they would a
+  stdenv-built dependency yet.
+- **`.pc` files name the configure-time prefix.** Meson writes the prefix
+  given to `meson setup` into them, which under `mkMesonPackage` is not the
+  install output's path.
+- **Only one target.** `install` must be the only target requested; it is not
+  a general phony target (see `todo.md`).
+- **Copies, not references.** The install derivation copies every installed
+  file, so the installed tree doubles their storage. Symlinking into the
+  per-edge outputs would avoid that, at the cost of the tree depending on all
+  of them.
+
 [samurai]: https://github.com/michaelforney/samurai
 [turtle]: https://github.com/raviqqe/turtle-build
 [n2]: https://github.com/evmar/n2

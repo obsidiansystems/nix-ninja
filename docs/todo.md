@@ -16,7 +16,7 @@
     by meson that just don't use $in and $out in practice.
   - Only fool proof way is to source symlink in, and copy outputs into
     content-addressed output placeholders after
-- [ ] Phony target support
+- [ ] Phony target support (`install` is special-cased; see "The `install` target" in design.md)
   - DerivedFile has name: Option<String> again
   - Move symlinking logic to method under DerivedFile
   - If symlink source is directory, walk dir and symlink to dest as prefix
