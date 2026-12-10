@@ -23,11 +23,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796927338,
-        "narHash": "sha256-actsDIHXlp31KQQJfhb9c8xRkArVqMUA9xLwVYXyRVY=",
+        "lastModified": 1796927558,
+        "narHash": "sha256-NOHmLYaVHeuFGk6ciqT60u63rHVJ5rOzlZg2TaMMt2g=",
         "owner": "obsidiansystems",
         "repo": "cargo-dyndrv",
-        "rev": "35efd70dfc41aebd50aeded92324c8b14b768aaf",
+        "rev": "bdb8a673ad83cd7cefbf67ba3f628fb01b6370c9",
         "type": "github"
       },
       "original": {
