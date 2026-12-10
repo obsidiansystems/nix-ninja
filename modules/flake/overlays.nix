@@ -131,6 +131,31 @@
         };
       });
 
+      # The same two binaries built by cargo-dyndrv instead of crane: one
+      # content-addressed dynamic derivation per crate, as nix-ninja itself
+      # makes per Ninja edge. Building them needs Nix 2.36 with
+      # `dynamic-derivations` and the `builder-rpc-v0` system feature.
+      nix-ninja-dyndrv-crates =
+        (self.extend inputs.cargo-dyndrv.overlays.default).buildDynamicCrate {
+          pname = "nix-ninja";
+          inherit src;
+          inherit (commonArgs) version;
+          # Vendors the crates.io and git dependencies in one fixed-output
+          # derivation, rather than from the flake inputs as crane does.
+          cargoHash = "sha256-fAThD8zZBiOFsoIGE1PbjFAPnK3gcysaiECGtsrErCo=";
+          nativeBuildInputs = [ self.pkg-config ];
+          outputs = [ "nix-ninja" "nix-ninja-task" ];
+        };
+      nix-ninja-dyndrv = self.nix-ninja-dyndrv-crates.nix-ninja;
+      nix-ninja-task-dyndrv = self.nix-ninja-dyndrv-crates.nix-ninja-task;
+
+      # `mkMesonPackage` using those, so nix-ninja is dogfooded on itself
+      # through cargo-dyndrv.
+      mkMesonPackageDyndrv = self.mkMesonPackage.override {
+        nix-ninja = self.nix-ninja-dyndrv;
+        nix-ninja-task = self.nix-ninja-task-dyndrv;
+      };
+
       example-hello = self.mkMesonPackage {
         name = "example-hello";
         src = ./examples/hello;

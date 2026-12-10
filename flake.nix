@@ -8,6 +8,12 @@
       inputs.nixpkgs-lib.follows = "nixpkgs";
     };
     crane.url = "github:ipetkov/crane";
+    # Builds nix-ninja itself with one dynamic derivation per crate (the
+    # `*-dyndrv` packages), as nix-ninja does per Ninja edge.
+    cargo-dyndrv = {
+      url = "github:obsidiansystems/cargo-dyndrv";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     fenix = {
       url = "github:nix-community/fenix";
       inputs.nixpkgs.follows = "nixpkgs";

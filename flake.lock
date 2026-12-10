@@ -16,6 +16,26 @@
         "type": "github"
       }
     },
+    "cargo-dyndrv": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1789594638,
+        "narHash": "sha256-/c+ZhXCAyalEZoVld0qnA86hnLS9UqE3FJFAMKW2DZ4=",
+        "owner": "obsidiansystems",
+        "repo": "cargo-dyndrv",
+        "rev": "d5245b85f82627fcaf041e2c57c8aeb7d57d20fe",
+        "type": "github"
+      },
+      "original": {
+        "owner": "obsidiansystems",
+        "repo": "cargo-dyndrv",
+        "type": "github"
+      }
+    },
     "crane": {
       "locked": {
         "lastModified": 1784564969,
@@ -177,6 +197,7 @@
     "root": {
       "inputs": {
         "advisory-db": "advisory-db",
+        "cargo-dyndrv": "cargo-dyndrv",
         "crane": "crane",
         "fenix": "fenix",
         "flake-compat": "flake-compat",
