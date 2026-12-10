@@ -53,11 +53,23 @@ impl Plan {
             read_json(&info.join("intro-install_plan.json"))?;
         let options: Vec<BuildOption> = read_json(&info.join("intro-buildoptions.json"))?;
 
-        let mut dirs: BTreeMap<String, String> = options
-            .into_iter()
-            .filter(|o| o.section == "directory")
-            .filter_map(|o| Some((o.name, o.value.as_str()?.to_owned())))
-            .collect();
+        // Destinations name meson's directory options, and also a project's
+        // own options (e.g. Nix's `{profile-dir}`), which a subproject's are
+        // listed as `<subproject>:<name>`; index those by bare name too.
+        let mut dirs: BTreeMap<String, String> = BTreeMap::new();
+        for option in options {
+            let Some(value) = option.value.as_str() else {
+                continue;
+            };
+            if option.section != "directory" && option.section != "user" {
+                continue;
+            }
+            if let Some((_, bare)) = option.name.rsplit_once(':') {
+                dirs.entry(bare.to_owned())
+                    .or_insert_with(|| value.to_owned());
+            }
+            dirs.insert(option.name, value.to_owned());
+        }
         let prefix = dirs.remove("prefix").unwrap_or_default();
         // Absolute directories under the prefix become relative to it.
         for value in dirs.values_mut() {

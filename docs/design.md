@@ -248,6 +248,10 @@ corners. Known tech debt:
   install output's path.
 - **Only one target.** `install` must be the only target requested; it is not
   a general phony target (see `todo.md`).
+- **Destinations outside the prefix.** An option a destination names, such as
+  Nix's `profile-dir`, may be an absolute path outside the prefix; such files
+  land under that path inside the `install` output rather than failing,
+  which is not where `meson install` would put them.
 - **Copies, not references.** The install derivation copies every installed
   file, so the installed tree doubles their storage. Symlinking into the
   per-edge outputs would avoid that, at the cost of the tree depending on all
