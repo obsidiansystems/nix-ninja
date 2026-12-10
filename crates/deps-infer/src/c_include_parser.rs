@@ -171,12 +171,22 @@ pub fn extract_includes(
     Ok(result)
 }
 
+/// Resolve `tail` against `head` the way the compiler does: as the path is
+/// spelled, not through its symlinks. A directory may be a symlink (Nix's
+/// `src/nix/nix-env -> ../nix-env`); the compiler then looks for quoted
+/// includes in the symlink's directory, so that is where the task must
+/// provide the header. Virtual paths still map to where the file actually is.
 fn try_resolve(
     head: &Path,
     tail: &Path,
     virtual_paths: Option<&HashMap<PathBuf, PathBuf>>,
 ) -> Option<PathBuf> {
-    canonicalize_cached(head.join(tail), virtual_paths).ok()?
+    let path = head.join(tail);
+    if virtual_paths.is_some_and(|v| v.contains_key(&path)) {
+        return canonicalize_cached(path, virtual_paths).ok()?;
+    }
+    canonicalize_cached(path.clone(), None).ok()??;
+    Some(path)
 }
 
 type PathCache = Arc<RwLock<HashMap<PathBuf, Option<PathBuf>>>>;
@@ -219,4 +229,29 @@ where
     cache.insert(path.as_ref().to_path_buf(), result.clone());
 
     Ok(result)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A quoted include is found next to the including file as the compiler
+    /// sees it, i.e. through a symlinked directory, not at its real path.
+    #[test]
+    fn quoted_include_through_symlinked_dir() {
+        let root =
+            std::env::temp_dir().join(format!("deps-infer-symlinked-dir-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("src/real")).unwrap();
+        std::fs::create_dir_all(root.join("src/nix")).unwrap();
+        std::os::unix::fs::symlink("../real", root.join("src/nix/real")).unwrap();
+        std::fs::write(root.join("src/real/main.cc"), "#include \"header.hh\"\n").unwrap();
+        std::fs::write(root.join("src/real/header.hh"), "").unwrap();
+
+        let source = root.join("src/nix/real/main.cc");
+        let includes = extract_includes(&source, &[], None).unwrap();
+        assert_eq!(includes, vec![root.join("src/nix/real/header.hh")]);
+
+        std::fs::remove_dir_all(&root).unwrap();
+    }
 }
