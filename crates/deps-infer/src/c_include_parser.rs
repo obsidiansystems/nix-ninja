@@ -87,12 +87,26 @@ where
 
     for entry in paths {
         let path = match entry {
-            Ok(value) => canonicalize_cached(value.clone(), virtual_paths.as_ref().as_ref())
-                .map_err(|e| anyhow!("{:?}", e))?
-                .ok_or(anyhow!(
-                    "Required file not found {}",
-                    value.to_string_lossy()
-                ))?,
+            // Keep the path as spelled, as `try_resolve` does, so quoted
+            // includes are looked for next to it the way the compiler does,
+            // e.g. through a symlinked directory.
+            Ok(value) => {
+                let found = canonicalize_cached(value.clone(), virtual_paths.as_ref().as_ref())
+                    .map_err(|e| anyhow!("{:?}", e))?
+                    .ok_or(anyhow!(
+                        "Required file not found {}",
+                        value.to_string_lossy()
+                    ))?;
+                let is_virtual = virtual_paths
+                    .as_ref()
+                    .as_ref()
+                    .is_some_and(|v| v.contains_key(&value));
+                if is_virtual {
+                    found
+                } else {
+                    value
+                }
+            }
             Err(e) => return Err(anyhow!("{:?}", e)),
         };
         let includes = includes.clone();
@@ -251,6 +265,9 @@ mod tests {
         let source = root.join("src/nix/real/main.cc");
         let includes = extract_includes(&source, &[], None).unwrap();
         assert_eq!(includes, vec![root.join("src/nix/real/header.hh")]);
+        // Likewise through the whole walk, which reads the source first.
+        let all = bfs_parse_includes(vec![source.clone()], &[], None).unwrap();
+        assert_eq!(all, vec![source, root.join("src/nix/real/header.hh")]);
 
         std::fs::remove_dir_all(&root).unwrap();
     }
