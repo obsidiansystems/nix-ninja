@@ -40,9 +40,12 @@ mkMesonPackage {
   target = "src/nix/nix";
 
   # nix-ninja does not generate a compile-commands.json, which causes clean_compdb.py to fail.
-  # It's only needed for clang-tidy, so just make the file a no-op.
+  # It's only needed for clang-tidy, so just make the file a no-op. Sources
+  # from before Nix had it don't run it either.
   postPatch = ''
-    echo > nix-meson-build-support/common/clang-tidy/clean_compdb.py
+    if [ -e nix-meson-build-support/common/clang-tidy/clean_compdb.py ]; then
+      echo > nix-meson-build-support/common/clang-tidy/clean_compdb.py
+    fi
   '';
 
   nativeBuildInputs = [
