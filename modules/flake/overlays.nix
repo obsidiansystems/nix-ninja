@@ -146,8 +146,17 @@
           nativeBuildInputs = [ self.pkg-config ];
           outputs = [ "nix-ninja" "nix-ninja-task" ];
         };
-      nix-ninja-dyndrv = self.nix-ninja-dyndrv-crates.nix-ninja;
-      nix-ninja-task-dyndrv = self.nix-ninja-dyndrv-crates.nix-ninja-task;
+      # cargo-dyndrv's output for a binary is a directory holding it under
+      # its crate name (`nix_ninja`), not `bin/nix-ninja` as a package has
+      # it, which is where `mkMesonPackage` and `PATH` look.
+      nix-ninja-dyndrv = self.runCommand "nix-ninja-dyndrv" { } ''
+        mkdir -p $out/bin
+        ln -s ${self.nix-ninja-dyndrv-crates.nix-ninja}/nix_ninja $out/bin/nix-ninja
+      '';
+      nix-ninja-task-dyndrv = self.runCommand "nix-ninja-task-dyndrv" { } ''
+        mkdir -p $out/bin
+        ln -s ${self.nix-ninja-dyndrv-crates.nix-ninja-task}/nix_ninja_task $out/bin/nix-ninja-task
+      '';
 
       # `mkMesonPackage` using those, so nix-ninja is dogfooded on itself
       # through cargo-dyndrv.
