@@ -828,10 +828,16 @@ fn which_store_path_opt(store_dir: &StoreDir, binary_name: &str) -> Result<Optio
         return Ok(None);
     }
 
-    let store_path_dir = canonical_path
-        .parent() // Get bin/ directory
-        .and_then(|p| p.parent()) // Get the store path ($out)
-        .ok_or_else(|| anyhow!("Cannot determine store path from binary: {}", binary_name))?
+    // The store path is the first component below the store directory,
+    // however deep the binary sits in it: usually `$out/bin/<binary>`, but
+    // e.g. cargo-dyndrv's outputs hold a binary at their top level.
+    let store_path_name = canonical_path
+        .strip_prefix(store_dir.to_path())
+        .ok()
+        .and_then(|rel| rel.components().next())
+        .ok_or_else(|| anyhow!("Cannot determine store path from binary: {}", binary_name))?;
+    let store_path_dir = store_dir.to_path().join(store_path_name);
+    let store_path_dir = store_path_dir
         .to_str()
         .context("Path was not valid UTF-8")?;
 

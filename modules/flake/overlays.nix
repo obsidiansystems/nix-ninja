@@ -148,14 +148,16 @@
         };
       # cargo-dyndrv's output for a binary is a directory holding it under
       # its crate name (`nix_ninja`), not `bin/nix-ninja` as a package has
-      # it, which is where `mkMesonPackage` and `PATH` look.
+      # it, which is where `mkMesonPackage` and `PATH` look. Copied rather
+      # than linked: nix-ninja finds its tools' store paths by resolving
+      # symlinks, and builds `<store path>/bin/nix-ninja-task` from them.
       nix-ninja-dyndrv = self.runCommand "nix-ninja-dyndrv" { } ''
         mkdir -p $out/bin
-        ln -s ${self.nix-ninja-dyndrv-crates.nix-ninja}/nix_ninja $out/bin/nix-ninja
+        cp ${self.nix-ninja-dyndrv-crates.nix-ninja}/nix_ninja $out/bin/nix-ninja
       '';
       nix-ninja-task-dyndrv = self.runCommand "nix-ninja-task-dyndrv" { } ''
         mkdir -p $out/bin
-        ln -s ${self.nix-ninja-dyndrv-crates.nix-ninja-task}/nix_ninja_task $out/bin/nix-ninja-task
+        cp ${self.nix-ninja-dyndrv-crates.nix-ninja-task}/nix_ninja_task $out/bin/nix-ninja-task
       '';
 
       # `mkMesonPackage` using those, so nix-ninja is dogfooded on itself
